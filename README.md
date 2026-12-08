@@ -1,80 +1,33 @@
-# FinTrack — Personal Finance Tracker
+# FinTrack
 
-A personal finance tracking app I built with **Angular 19** and **Firebase** to manage expenses, budgets, and get insights into spending habits.
+FinTrack is a personal finance tracker built with Angular and Firebase. Its dashboard brings together your balance, monthly cash flow, category spending and recent activity.
 
-## Features
+![FinTrack demo showing account balances, income and expense charts, and sample transactions](docs/dashboard.png)
 
-- **Authentication** — Email/Password and Google Sign-In via Firebase Auth
-- **Dashboard** — Personalized greeting, summary cards, income vs expenses chart, category breakdown
-- **Transactions** — Add, edit, delete transactions with search, filter, and sort
-- **Budget Management** — Set monthly category budgets with progress tracking
-- **Reports** — Monthly summaries and category-level analytics
+## Explore the app
 
-## Tech Stack
+Open **Explore the dashboard demo** on the sign-in page, or go to `/demo`. The demo uses a read-only set of sample transactions and runs without a Firebase account.
 
-- Angular 19 with standalone components
-- Angular Material for UI
-- Firebase (Auth + Firestore)
-- Chart.js + ng2-charts for data visualization
-- SCSS for styling
+- **Dashboard** shows balances, savings rate and six months of income and expenses.
+- **Transactions** supports adding, editing, deleting, sorting, and filtering by description, category or type.
+- **Budgets** tracks monthly spending against category limits.
+- **Reports** shows monthly summaries and category trends.
 
-## Recent Changes
+## Run locally
 
-- Added personalized greeting banner on dashboard (time-based: morning/afternoon/evening)
-- Renamed app branding to "FinTrack"
-- Added footer with author credit
-- Added new transaction categories: "Side Hustle" (income), "Subscriptions" (expense)
-- Updated loading messages for better UX
-- General cleanup and polish
+Use Node.js 22 and npm. Run the following commands from the project directory.
 
-## Getting Started
-
-### Prerequisites
-
-- Node.js 18+
-- Angular CLI: `npm install -g @angular/cli`
-- A Firebase project with Auth and Firestore enabled
-
-### Setup
-
-```bash
-git clone https://github.com/lokeshbhusal/finance-tracker.git
-cd finance-tracker
-npm install
+```sh
+npm ci --legacy-peer-deps
+npm start
 ```
 
-Add your Firebase config to `src/environments/environment.ts`, then:
+Open [localhost:4200](http://localhost:4200) or go directly to the [dashboard demo](http://localhost:4200/demo).
 
-```bash
-ng serve
-```
+To use the signed-in features with your own Firebase project, enable email/password and Google sign-in in Firebase Authentication, configure Firestore with rules that restrict each user to their own documents, and set your client configuration in `src/environments/environment.ts`. Production builds use `src/environments/environment.prod.ts`.
 
-Open http://localhost:4200
+Run `npm run build` to create a production build in `dist/finance-tracker/browser`.
 
-### Deploy
+## Built with
 
-```bash
-ng build
-firebase deploy
-```
-
-## Project Structure
-
-```
-src/app/
-├── core/
-│   ├── models/        # TypeScript interfaces
-│   ├── services/      # Firebase service layer
-│   └── guards/        # Auth route guard
-├── features/
-│   ├── auth/          # Login & Register pages
-│   ├── dashboard/     # Main overview with charts
-│   ├── transactions/  # CRUD for transactions
-│   ├── budget/        # Budget management
-│   └── reports/       # Spending analytics
-└── environments/      # Firebase config
-```
-
-## License
-
-MIT
+Angular 19, Angular Material, Firebase Authentication, Cloud Firestore, Chart.js, and SCSS.

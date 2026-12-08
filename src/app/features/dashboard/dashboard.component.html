@@ -1,133 +1,144 @@
-<div class="dashboard-container" *ngIf="!loading(); else loadingTpl">
+<div class="dashboard-container">
+  <header class="dashboard-hero">
+    <div>
+      <p class="hero-period">{{ getCurrentMonthName() }}</p>
+      <h1>{{ isDemo ? 'FinTrack dashboard demo' : 'Financial overview' }}</h1>
+      <p>{{ isDemo ? 'Explore six months of sample transactions.' : 'Review your income, spending and savings.' }}</p>
+    </div>
+    <a *ngIf="!isDemo" mat-flat-button class="hero-action" routerLink="/transactions">
+      <mat-icon>receipt_long</mat-icon>
+      View transactions
+    </a>
+  </header>
 
-  <!-- Welcome Banner -->
-  <div class="welcome-banner">
-    <h1>{{getGreeting()}}</h1>
-    <p>Here's your financial overview for {{getCurrentMonthName()}}</p>
-  </div>
+  @if (loading()) {
+    <div class="loading-container" role="status">
+      <mat-spinner diameter="40" aria-label="Loading dashboard"></mat-spinner>
+      <p>Loading your dashboard…</p>
+    </div>
+  } @else if (loadError()) {
+    <div class="loading-container" role="alert">
+      <mat-icon>error_outline</mat-icon>
+      <p>FinTrack couldn’t load your transactions. Refresh the page to try again.</p>
+    </div>
+  } @else {
+    <section class="summary-grid" aria-label="Balance, income, expenses and savings">
+      <mat-card class="summary-card balance">
+        <mat-card-content>
+          <div class="card-icon-row">
+            <span class="card-icon"><mat-icon>account_balance_wallet</mat-icon></span>
+            <span class="card-label">Total balance</span>
+          </div>
+          <div class="card-value" [class.negative]="balance() < 0">{{ balance() | currency }}</div>
+          <div class="card-sub">All recorded transactions</div>
+        </mat-card-content>
+      </mat-card>
 
-  <!-- Summary Cards -->
-  <div class="summary-grid">
-    <mat-card class="summary-card balance">
-      <mat-card-content>
-        <div class="card-icon-row">
-          <mat-icon>account_balance_wallet</mat-icon>
-          <span class="card-label">Total Balance</span>
-        </div>
-        <div class="card-value" [class.positive]="balance() >= 0" [class.negative]="balance() < 0">
-          {{balance() | currency}}
-        </div>
-        <div class="card-sub">All time net</div>
-      </mat-card-content>
-    </mat-card>
+      <mat-card class="summary-card">
+        <mat-card-content>
+          <div class="card-icon-row">
+            <span class="card-icon"><mat-icon>south_west</mat-icon></span>
+            <span class="card-label">Income</span>
+          </div>
+          <div class="card-value text-success">{{ monthlyIncome() | currency }}</div>
+          <div class="card-sub">This month</div>
+        </mat-card-content>
+      </mat-card>
 
-    <mat-card class="summary-card income">
-      <mat-card-content>
-        <div class="card-icon-row">
-          <mat-icon>trending_up</mat-icon>
-          <span class="card-label">This Month Income</span>
-        </div>
-        <div class="card-value income-val">{{monthlyIncome() | currency}}</div>
-        <div class="card-sub">Current month</div>
-      </mat-card-content>
-    </mat-card>
+      <mat-card class="summary-card expenses">
+        <mat-card-content>
+          <div class="card-icon-row">
+            <span class="card-icon"><mat-icon>north_east</mat-icon></span>
+            <span class="card-label">Expenses</span>
+          </div>
+          <div class="card-value text-danger">{{ monthlyExpenses() | currency }}</div>
+          <div class="card-sub">This month</div>
+        </mat-card-content>
+      </mat-card>
 
-    <mat-card class="summary-card expenses">
-      <mat-card-content>
-        <div class="card-icon-row">
-          <mat-icon>trending_down</mat-icon>
-          <span class="card-label">This Month Expenses</span>
-        </div>
-        <div class="card-value expense-val">{{monthlyExpenses() | currency}}</div>
-        <div class="card-sub">Current month</div>
-      </mat-card-content>
-    </mat-card>
+      <mat-card class="summary-card">
+        <mat-card-content>
+          <div class="card-icon-row">
+            <span class="card-icon"><mat-icon>savings</mat-icon></span>
+            <span class="card-label">Savings rate</span>
+          </div>
+          <div class="card-value" [class.negative]="savingsRate() < 0">{{ savingsRate() }}%</div>
+          <div class="card-sub">This month</div>
+        </mat-card-content>
+      </mat-card>
+    </section>
 
-    <mat-card class="summary-card savings">
-      <mat-card-content>
-        <div class="card-icon-row">
-          <mat-icon>savings</mat-icon>
-          <span class="card-label">Savings Rate</span>
-        </div>
-        <div class="card-value savings-val">{{savingsRate()}}%</div>
-        <div class="card-sub">This month</div>
-      </mat-card-content>
-    </mat-card>
-  </div>
+    <section class="charts-grid" aria-label="Spending charts">
+      <mat-card class="chart-card">
+        <mat-card-header>
+          <mat-card-title role="heading" aria-level="2">Income and expenses</mat-card-title>
+          <mat-card-subtitle class="chart-period">Last six months</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          @if (hasRecentActivity()) {
+            <div class="chart-container">
+              <canvas baseChart role="img" aria-label="Monthly income and expenses across the last six months"
+                [data]="lineChartData()" [options]="lineChartOptions" [type]="lineChartType">
+              </canvas>
+            </div>
+          } @else {
+            <div class="empty-state chart-empty">
+              <mat-icon>show_chart</mat-icon>
+              <p>No transactions recorded in the last six months.</p>
+            </div>
+          }
+        </mat-card-content>
+      </mat-card>
 
-  <!-- Charts -->
-  <div class="charts-grid">
-    <mat-card class="chart-card">
+      <mat-card class="chart-card">
+        <mat-card-header>
+          <mat-card-title role="heading" aria-level="2">Spending by category</mat-card-title>
+          <mat-card-subtitle class="chart-period">This month</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          @if (doughnutChartData().datasets[0].data.length) {
+            <div class="chart-container">
+              <canvas baseChart role="img" aria-label="Share of spending by category this month"
+                [data]="doughnutChartData()" [options]="doughnutChartOptions" [type]="doughnutChartType">
+              </canvas>
+            </div>
+          } @else {
+            <div class="empty-state chart-empty">
+              <mat-icon>pie_chart_outline</mat-icon>
+              <p>No expenses recorded this month.</p>
+            </div>
+          }
+        </mat-card-content>
+      </mat-card>
+    </section>
+
+    <mat-card class="recent-card">
       <mat-card-header>
-        <mat-card-title>Income vs Expenses (6 months)</mat-card-title>
+        <mat-card-title role="heading" aria-level="2">Recent transactions</mat-card-title>
+        <a *ngIf="!isDemo" mat-button color="primary" class="header-action" routerLink="/transactions">View all</a>
       </mat-card-header>
       <mat-card-content>
-        <div class="chart-container">
-          <canvas baseChart
-            [data]="lineChartData()"
-            [options]="lineChartOptions"
-            [type]="lineChartType">
-          </canvas>
-        </div>
-      </mat-card-content>
-    </mat-card>
-
-    <mat-card class="chart-card">
-      <mat-card-header>
-        <mat-card-title>Expenses by Category</mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        <div class="chart-container" *ngIf="(doughnutChartData().datasets[0]?.data?.length ?? 0) > 0; else noExpenses">
-          <canvas baseChart
-            [data]="doughnutChartData()"
-            [options]="doughnutChartOptions"
-            [type]="doughnutChartType">
-          </canvas>
-        </div>
-        <ng-template #noExpenses>
+        @for (tx of recentTransactions(); track tx.id ?? $index) {
+          <div class="transaction-item">
+            <div class="tx-icon" [class.expense-icon]="tx.type === 'expense'">
+              <mat-icon>{{ tx.type === 'income' ? 'south_west' : 'north_east' }}</mat-icon>
+            </div>
+            <div class="tx-details">
+              <div class="tx-description">{{ tx.description }}</div>
+              <div class="tx-meta">{{ tx.category }} · {{ formatDate(tx.date) }}</div>
+            </div>
+            <div class="tx-amount" [class.text-success]="tx.type === 'income'" [class.text-danger]="tx.type === 'expense'">
+              {{ tx.type === 'income' ? '+' : '−' }}{{ tx.amount | currency }}
+            </div>
+          </div>
+        } @empty {
           <div class="empty-state">
-            <mat-icon>pie_chart</mat-icon>
-            <p>No expense data for this month</p>
+            <mat-icon>receipt_long</mat-icon>
+            <p>No transactions yet.</p>
+            <a *ngIf="!isDemo" mat-stroked-button color="primary" routerLink="/transactions">Add your first transaction</a>
           </div>
-        </ng-template>
+        }
       </mat-card-content>
     </mat-card>
-  </div>
-
-  <!-- Recent Transactions -->
-  <mat-card class="recent-card">
-    <mat-card-header>
-      <mat-card-title>Recent Transactions</mat-card-title>
-      <div class="header-action">
-        <a mat-button color="primary" routerLink="/transactions">View All</a>
-      </div>
-    </mat-card-header>
-    <mat-card-content>
-      <div *ngIf="recentTransactions().length === 0" class="empty-state">
-        <mat-icon>receipt_long</mat-icon>
-        <p>No transactions yet. <a routerLink="/transactions">Add your first one!</a></p>
-      </div>
-      <div class="transaction-list" *ngIf="recentTransactions().length > 0">
-        <div class="transaction-item" *ngFor="let tx of recentTransactions()">
-          <div class="tx-icon" [class.income-icon]="tx.type === 'income'" [class.expense-icon]="tx.type === 'expense'">
-            <mat-icon>{{tx.type === 'income' ? 'arrow_downward' : 'arrow_upward'}}</mat-icon>
-          </div>
-          <div class="tx-details">
-            <div class="tx-description">{{tx.description}}</div>
-            <div class="tx-meta">{{tx.category}} · {{formatDate(tx.date)}}</div>
-          </div>
-          <div class="tx-amount" [class.text-success]="tx.type === 'income'" [class.text-danger]="tx.type === 'expense'">
-            {{tx.type === 'income' ? '+' : '-'}}{{tx.amount | currency}}
-          </div>
-        </div>
-      </div>
-    </mat-card-content>
-  </mat-card>
+  }
 </div>
-
-<ng-template #loadingTpl>
-  <div class="loading-container">
-    <mat-spinner diameter="60"></mat-spinner>
-    <p>Crunching your numbers...</p>
-  </div>
-</ng-template>

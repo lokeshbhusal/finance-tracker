@@ -18,7 +18,14 @@ export const routes: Routes = [
     ]
   },
   {
+    path: 'demo',
+    title: 'Dashboard demo | FinTrack',
+    data: { demo: true },
+    loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent)
+  },
+  {
     path: 'dashboard',
+    title: 'Dashboard | FinTrack',
     loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent),
     canActivate: [authGuard]
   },

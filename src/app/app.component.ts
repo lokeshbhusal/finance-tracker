@@ -1,8 +1,8 @@
-import { Component, OnInit, inject, signal, ViewChild } from '@angular/core';
+import { Component, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { Router, RouterOutlet, RouterLink, RouterLinkActive, NavigationEnd } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatToolbarModule } from '@angular/material/toolbar';
-import { MatSidenavModule, MatSidenav } from '@angular/material/sidenav';
+import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -35,11 +35,12 @@ export class AppComponent implements OnInit {
   private router = inject(Router);
   private breakpointObserver = inject(BreakpointObserver);
 
-  @ViewChild('sidenav') sidenav!: MatSidenav;
+  @ViewChild('sidenav') sidenav?: MatSidenav;
 
   currentUser = signal<User | null>(null);
   isHandset = signal(false);
   isAuthPage = signal(false);
+  isDemoPage = signal(false);
 
   navItems = [
     { label: 'Dashboard', icon: 'dashboard', route: '/dashboard' },
@@ -61,6 +62,7 @@ export class AppComponent implements OnInit {
       filter(event => event instanceof NavigationEnd)
     ).subscribe(() => {
       this.isAuthPage.set(this.router.url.includes('/auth'));
+      this.isDemoPage.set(this.router.routerState.snapshot.root.firstChild?.data['demo'] === true);
     });
   }
 

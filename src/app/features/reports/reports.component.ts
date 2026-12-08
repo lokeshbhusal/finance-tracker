@@ -5,8 +5,11 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { BaseChartDirective } from 'ng2-charts';
-import { ChartData, ChartOptions } from 'chart.js';
+import { BaseChartDirective, provideCharts } from 'ng2-charts';
+import {
+  ArcElement, BarController, BarElement, CategoryScale, ChartData, ChartOptions,
+  Legend, LinearScale, PieController, Tooltip,
+} from 'chart.js';
 import { Timestamp } from '@angular/fire/firestore';
 import { TransactionService } from '../../core/services/transaction.service';
 import { Transaction } from '../../core/models/transaction.model';
@@ -22,6 +25,11 @@ interface MonthlySummary {
 
 @Component({
   selector: 'app-reports',
+  providers: [provideCharts({
+    registerables: [
+      ArcElement, BarController, BarElement, CategoryScale, Legend, LinearScale, PieController, Tooltip,
+    ],
+  })],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
@@ -102,8 +110,8 @@ export class ReportsComponent implements OnInit {
     this.barChartData.set({
       labels: summaries.map(s => s.label),
       datasets: [
-        { label: 'Income', data: summaries.map(s => s.income), backgroundColor: 'rgba(76,175,80,0.7)', borderColor: '#4caf50', borderWidth: 1 },
-        { label: 'Expenses', data: summaries.map(s => s.expenses), backgroundColor: 'rgba(244,67,54,0.7)', borderColor: '#f44336', borderWidth: 1 }
+        { label: 'Income', data: summaries.map(s => s.income), backgroundColor: '#347959' },
+        { label: 'Expenses', data: summaries.map(s => s.expenses), backgroundColor: '#a23842' }
       ]
     });
 
@@ -116,13 +124,13 @@ export class ReportsComponent implements OnInit {
       .sort((a, b) => b[1] - a[1])
       .slice(0, 8);
 
-    const colors = ['#4527a0','#7b1fa2','#1976d2','#0097a7','#388e3c','#f57c00','#e64a19','#5d4037'];
+    const colors = ['#216747', '#9b5b29', '#568998', '#795b90', '#83ac78', '#bb7a88', '#406779', '#a38455'];
 
     this.pieChartData.set({
       labels: sortedCategories.map(([cat]) => cat),
       datasets: [{
         data: sortedCategories.map(([, val]) => val),
-        backgroundColor: colors.slice(0, sortedCategories.length),
+        backgroundColor: sortedCategories.map((_, index) => colors[index % colors.length]),
         hoverOffset: 6
       }]
     });

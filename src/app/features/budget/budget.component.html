@@ -1,8 +1,8 @@
 <div class="budget-container">
   <div class="page-header">
-    <h2>Budget</h2>
+    <h1 class="page-title">Budget</h1>
     <div class="header-controls">
-      <input type="month" class="month-picker" [value]="selectedMonth()" (change)="onMonthChange($any($event.target).value)">
+      <input type="month" class="month-picker" aria-label="Budget month" [value]="selectedMonth()" (change)="onMonthChange($any($event.target).value)">
       <button mat-raised-button color="primary" (click)="showAddForm.set(!showAddForm())">
         <mat-icon>{{showAddForm() ? 'close' : 'add'}}</mat-icon>
         {{showAddForm() ? 'Cancel' : 'Add Budget'}}

@@ -1,43 +1,51 @@
-import { Component, OnInit, inject, signal, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
-import { CommonModule, CurrencyPipe } from '@angular/common';
+import { Component, DestroyRef, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { MatTableModule } from '@angular/material/table';
-import { MatChipsModule } from '@angular/material/chips';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { RouterLink } from '@angular/router';
-import { BaseChartDirective } from 'ng2-charts';
-import { ChartData, ChartOptions } from 'chart.js';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { BaseChartDirective, provideCharts } from 'ng2-charts';
+import {
+  ArcElement, CategoryScale, ChartData, ChartOptions, DoughnutController, Filler, Legend,
+  LinearScale, LineController, LineElement, PointElement, Tooltip,
+} from 'chart.js';
 import { TransactionService } from '../../core/services/transaction.service';
 import { Transaction } from '../../core/models/transaction.model';
 import { Timestamp } from '@angular/fire/firestore';
+import { getDemoTransactions } from './demo-transactions';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [provideCharts({
+    registerables: [
+      ArcElement, CategoryScale, DoughnutController, Filler, Legend,
+      LinearScale, LineController, LineElement, PointElement, Tooltip,
+    ],
+  })],
   imports: [
     CommonModule,
     RouterLink,
     MatCardModule,
     MatIconModule,
     MatButtonModule,
-    MatTableModule,
-    MatChipsModule,
     MatProgressSpinnerModule,
     BaseChartDirective,
-    CurrencyPipe,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss'
 })
 export class DashboardComponent implements OnInit {
   private transactionService = inject(TransactionService);
-  private cdr = inject(ChangeDetectorRef);
+  private destroyRef = inject(DestroyRef);
+  readonly isDemo = inject(ActivatedRoute).snapshot.data['demo'] === true;
 
   loading = signal(true);
-  transactions = signal<Transaction[]>([]);
+  loadError = signal(false);
+  hasRecentActivity = signal(false);
   monthlyIncome = signal(0);
   monthlyExpenses = signal(0);
   balance = signal(0);
@@ -51,11 +59,11 @@ export class DashboardComponent implements OnInit {
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
-      legend: { position: 'top' },
-      title: { display: false },
+      legend: { position: 'top', align: 'start', labels: { usePointStyle: true } },
     },
     scales: {
-      y: { beginAtZero: true, ticks: { callback: (v) => '$' + v } }
+      x: { grid: { display: false } },
+      y: { beginAtZero: true, grid: { color: '#e4ebe6' }, ticks: { callback: (v) => '$' + v } }
     }
   };
 
@@ -63,7 +71,7 @@ export class DashboardComponent implements OnInit {
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
-      legend: { position: 'right' },
+      legend: { position: 'bottom', labels: { usePointStyle: true } },
     }
   };
 
@@ -71,12 +79,24 @@ export class DashboardComponent implements OnInit {
   readonly doughnutChartType = 'doughnut' as const;
 
   ngOnInit(): void {
-    this.transactionService.getTransactions().subscribe(transactions => {
-      this.transactions.set(transactions);
-      this.computeSummary(transactions);
+    if (this.isDemo) {
+      this.computeSummary(getDemoTransactions(new Date()));
       this.loading.set(false);
-      this.cdr.markForCheck();
-    });
+      return;
+    }
+
+    this.transactionService.getTransactions()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: transactions => {
+          this.computeSummary(transactions);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.loadError.set(true);
+          this.loading.set(false);
+        }
+      });
   }
 
   private computeSummary(transactions: Transaction[]): void {
@@ -100,38 +120,47 @@ export class DashboardComponent implements OnInit {
     this.savingsRate.set(income > 0 ? Math.round(((income - expenses) / income) * 100) : 0);
     this.recentTransactions.set(transactions.slice(0, 5));
 
-    this.computeLineChart(transactions);
+    this.computeLineChart(transactions, now);
     this.computeDoughnutChart(monthlyTxs);
   }
 
-  private computeLineChart(transactions: Transaction[]): void {
+  private computeLineChart(transactions: Transaction[], now: Date): void {
     const months: string[] = [];
     const incomeData: number[] = [];
     const expenseData: number[] = [];
+    const transactionMonths = transactions.map(transaction => ({
+      transaction,
+      month: this.getMonthKey(transaction.date),
+    }));
+    let hasActivity = false;
 
     for (let i = 5; i >= 0; i--) {
-      const d = new Date();
-      d.setMonth(d.getMonth() - i);
-      const label = d.toLocaleString('default', { month: 'short', year: '2-digit' });
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const label = d.toLocaleString('default', { month: 'short' });
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
       months.push(label);
 
-      const inc = transactions
-        .filter(t => t.type === 'income' && this.getMonthKey(t.date) === key)
+      const monthTransactions = transactionMonths
+        .filter(entry => entry.month === key)
+        .map(entry => entry.transaction);
+      hasActivity ||= monthTransactions.length > 0;
+      const inc = monthTransactions
+        .filter(t => t.type === 'income')
         .reduce((s, t) => s + t.amount, 0);
-      const exp = transactions
-        .filter(t => t.type === 'expense' && this.getMonthKey(t.date) === key)
+      const exp = monthTransactions
+        .filter(t => t.type === 'expense')
         .reduce((s, t) => s + t.amount, 0);
 
       incomeData.push(inc);
       expenseData.push(exp);
     }
 
+    this.hasRecentActivity.set(hasActivity);
     this.lineChartData.set({
       labels: months,
       datasets: [
-        { label: 'Income', data: incomeData, borderColor: '#4caf50', backgroundColor: 'rgba(76,175,80,0.1)', fill: true, tension: 0.4 },
-        { label: 'Expenses', data: expenseData, borderColor: '#f44336', backgroundColor: 'rgba(244,67,54,0.1)', fill: true, tension: 0.4 }
+        { label: 'Income', data: incomeData, borderColor: '#216747', backgroundColor: 'rgba(33,103,71,.12)', fill: true, tension: .32 },
+        { label: 'Expenses', data: expenseData, borderColor: '#a23842', backgroundColor: 'rgba(162,56,66,.08)', fill: true, tension: .32 }
       ]
     });
   }
@@ -145,13 +174,13 @@ export class DashboardComponent implements OnInit {
 
     const labels = Array.from(categoryMap.keys());
     const data = Array.from(categoryMap.values());
-    const colors = ['#4527a0','#7b1fa2','#1976d2','#0097a7','#388e3c','#f57c00','#e64a19','#5d4037','#455a64','#c2185b','#fbc02d'];
+    const colors = ['#216747', '#9b5b29', '#568998', '#795b90', '#83ac78', '#bb7a88', '#406779', '#a38455'];
 
     this.doughnutChartData.set({
       labels,
       datasets: [{
         data,
-        backgroundColor: colors.slice(0, labels.length),
+        backgroundColor: labels.map((_, index) => colors[index % colors.length]),
         hoverOffset: 8
       }]
     });
@@ -165,13 +194,6 @@ export class DashboardComponent implements OnInit {
   formatDate(date: Timestamp | Date): string {
     const d = date instanceof Timestamp ? date.toDate() : new Date(date as unknown as string);
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  }
-
-  getGreeting(): string {
-    const hour = new Date().getHours();
-    if (hour < 12) return 'Good Morning 👋';
-    if (hour < 17) return 'Good Afternoon 👋';
-    return 'Good Evening 👋';
   }
 
   getCurrentMonthName(): string {

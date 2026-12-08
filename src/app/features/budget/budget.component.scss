@@ -11,32 +11,25 @@
   flex-wrap: wrap;
   gap: 16px;
 
-  h2 {
-    margin: 0;
-    font-size: 24px;
-    font-weight: 500;
-    color: #212121;
-  }
-
   .header-controls {
     display: flex;
     align-items: center;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
   }
 }
 
 .month-picker {
   padding: 8px 12px;
-  border: 1px solid #bdbdbd;
-  border-radius: 4px;
-  font-size: 14px;
-  font-family: Roboto, sans-serif;
+  border: 1px solid var(--ft-border);
+  border-radius: 8px;
+  font: inherit;
   cursor: pointer;
-  color: #424242;
+  color: var(--ft-ink);
 
   &:focus {
-    outline: none;
-    border-color: #4527a0;
+    outline: 2px solid var(--ft-green);
+    outline-offset: 2px;
   }
 }
 

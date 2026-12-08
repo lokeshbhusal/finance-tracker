@@ -3,16 +3,17 @@
     [mode]="isHandset() ? 'over' : 'side'"
     [opened]="!isAuthPage() && !isHandset()"
     class="app-sidenav"
-    *ngIf="!isAuthPage()">
-    <div class="sidenav-header">
-      <mat-icon class="logo-icon">account_balance</mat-icon>
+    *ngIf="!isAuthPage() && !isDemoPage()">
+    <a class="sidenav-header" routerLink="/dashboard" (click)="isHandset() && sidenav.close()">
+      <span class="brand-mark"><mat-icon>stacked_line_chart</mat-icon></span>
       <span class="app-name">FinTrack</span>
-    </div>
-    <mat-nav-list>
+    </a>
+    <mat-nav-list aria-label="Main navigation">
       <a mat-list-item
         *ngFor="let item of navItems"
         [routerLink]="item.route"
         routerLinkActive="active-link"
+        ariaCurrentWhenActive="page"
         (click)="isHandset() && sidenav.close()">
         <mat-icon matListItemIcon>{{item.icon}}</mat-icon>
         <span matListItemTitle>{{item.label}}</span>
@@ -20,16 +21,19 @@
     </mat-nav-list>
   </mat-sidenav>
 
-  <mat-sidenav-content>
-    <mat-toolbar color="primary" *ngIf="!isAuthPage()" class="app-toolbar">
-      <button mat-icon-button (click)="sidenav.toggle()" *ngIf="isHandset()">
+  <mat-sidenav-content class="app-content">
+    <mat-toolbar *ngIf="!isAuthPage() && !isDemoPage()" class="app-toolbar">
+      <button mat-icon-button (click)="sidenav?.toggle()" *ngIf="isHandset()" aria-label="Toggle navigation" [attr.aria-expanded]="sidenav?.opened">
         <mat-icon>menu</mat-icon>
       </button>
+      <span class="mobile-brand" *ngIf="isHandset()">FinTrack</span>
       <span class="spacer"></span>
-      <button mat-button [matMenuTriggerFor]="userMenu" class="user-menu-btn">
-        <div class="user-avatar">{{getUserInitials()}}</div>
-        <span class="user-name">{{currentUser()?.displayName || currentUser()?.email}}</span>
-        <mat-icon>arrow_drop_down</mat-icon>
+      <button mat-button [matMenuTriggerFor]="userMenu" class="user-menu-btn" aria-label="Account menu">
+        <span class="user-menu-content">
+          <span class="user-avatar">{{getUserInitials()}}</span>
+          <span class="user-name">{{currentUser()?.displayName || currentUser()?.email}}</span>
+          <mat-icon>expand_more</mat-icon>
+        </span>
       </button>
       <mat-menu #userMenu="matMenu">
         <button mat-menu-item (click)="logout()">
@@ -39,9 +43,28 @@
       </mat-menu>
     </mat-toolbar>
 
-    <div class="main-content" [class.with-toolbar]="!isAuthPage()">
+    <mat-toolbar *ngIf="isDemoPage()" class="app-toolbar">
+      <a class="demo-brand" routerLink="/demo">
+        <span class="brand-mark"><mat-icon>stacked_line_chart</mat-icon></span>
+        <span class="app-name">FinTrack</span>
+      </a>
+      <span class="spacer"></span>
+      <a mat-stroked-button color="primary" routerLink="/auth/login">Sign in</a>
+    </mat-toolbar>
+
+    <main class="main-content" [class.auth-content]="isAuthPage()">
+      <aside *ngIf="isAuthPage()" class="auth-intro" aria-label="About FinTrack">
+        <span class="demo-brand">
+          <span class="brand-mark"><mat-icon>stacked_line_chart</mat-icon></span>
+          <span class="app-name">FinTrack</span>
+        </span>
+        <div>
+          <p class="intro-title">See where your money goes.</p>
+          <p class="intro-copy">Track income and expenses, set monthly budgets, and review spending by category.</p>
+        </div>
+      </aside>
       <router-outlet></router-outlet>
-    </div>
+    </main>
 
     <footer class="app-footer" *ngIf="!isAuthPage()">
       <span>Built by Lokesh Bhusal</span>
